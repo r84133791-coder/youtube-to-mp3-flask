@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube to MP3 Downloader</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.22), transparent 45%),
+        linear-gradient(135deg, #0f172a 0%, #111827 55%, #1e1b4b 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      padding: 36px 32px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+    h1 {
+      margin-top: 0;
+      margin-bottom: 24px;
+      color: #111827;
+      font-size: 26px;
+    }
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 13px 15px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 16px;
+      outline: none;
+      background-color: #ffffff;
+      color: #111827;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus,
+    select:focus {
+      border-color: #e60000;
+      box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.12);
+    }
+    .btn-download {
+      background-color: #e60000;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 180px;
+      white-space: nowrap;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .btn-download:hover:not(:disabled) {
+      background-color: #cc0000;
+    }
+    .btn-download:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .btn-download:disabled {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    .btn-download.loading .spinner {
+      display: inline-block;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .status-text {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #4b5563;
+      min-height: 18px;
+    }
+    .flash-msg {
+      color: #dc2626;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>YouTube to MP3 Downloader</h1>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="flash-msg">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form id="convertForm" method="POST" action="/">
+      <input
+        type="text"
+        name="url"
+        placeholder="Paste YouTube video link here..."
+        required
+      />
+      <select name="quality" aria-label="MP3 Quality">
+        <option value="128">128 kbps (Smaller file)</option>
+        <option value="192" selected>192 kbps (Standard)</option>
+        <option value="320">320 kbps (High quality)</option>
+      </select>
+      <button type="submit" id="submitBtn" class="btn-download">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnText">Download MP3</span>
+      </button>
+      <div class="status-text" id="statusText"></div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById("convertForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const btnText = document.getElementById("btnText");
+    const statusText = document.getElementById("statusText");
+
+    function resetButton() {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("loading");
+      btnText.textContent = "Download MP3";
+      statusText.textContent = "";
+    }
+
+    form.addEventListener("submit", function () {
+      submitBtn.disabled = true;
+      submitBtn.classList.add("loading");
+      btnText.textContent = "Converting...";
+      statusText.textContent = "Downloading audio and converting to MP3. Please wait...";
+      setTimeout(resetButton, 6000);
+    });
+
+    window.addEventListener("pageshow", resetButton);
+  </script>
+</body>
+</html>
