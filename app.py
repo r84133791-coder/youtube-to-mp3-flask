@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import time
 from flask import Flask, render_template, request, send_file, flash, redirect, url_for
 import yt_dlp
@@ -14,6 +15,13 @@ os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_QUALITIES = {"128", "192", "320"}
 MAX_FILE_AGE_SECONDS = 15 * 60  # 15 minutes
+
+
+def get_ffmpeg_location() -> str | None:
+    env_path = (os.environ.get("FFMPEG_LOCATION") or "").strip()
+    if env_path:
+        return env_path
+    return shutil.which("ffmpeg")
 
 
 def sanitize_filename(name: str) -> str:
@@ -52,14 +60,12 @@ def index():
             return redirect(url_for("index"))
 
         try:
-            # yt-dlp download and MP3 conversion options
             ydl_opts = {
                 "format": "bestaudio/best",
                 "noplaylist": True,
                 "retries": 10,
                 "fragment_retries": 10,
                 "socket_timeout": 30,
-                "ffmpeg_location": r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\bin",
                 "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(id)s.%(ext)s"),
                 "postprocessors": [{
                     "key": "FFmpegExtractAudio",
@@ -67,6 +73,10 @@ def index():
                     "preferredquality": quality,
                 }],
             }
+
+            ffmpeg_loc = get_ffmpeg_location()
+            if ffmpeg_loc:
+                ydl_opts["ffmpeg_location"] = ffmpeg_loc
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
@@ -98,4 +108,6 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(debug=debug_mode, host="0.0.0.0", port=port)
