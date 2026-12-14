@@ -2,7 +2,7 @@ import os
 import re
 import shutil
 import time
-from flask import Flask, render_template, request, send_file, flash, redirect, url_for
+from flask import Flask, render_template, request, send_file, flash, redirect, url_for, jsonify
 import yt_dlp
 
 app = Flask(__name__)
@@ -15,13 +15,22 @@ os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_QUALITIES = {"128", "192", "320"}
 MAX_FILE_AGE_SECONDS = 15 * 60  # 15 minutes
+DEFAULT_WINDOWS_FFMPEG_BIN = r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\bin"
 
 
 def get_ffmpeg_location() -> str | None:
     env_path = (os.environ.get("FFMPEG_LOCATION") or "").strip()
-    if env_path:
+    if env_path and os.path.exists(env_path):
         return env_path
-    return shutil.which("ffmpeg")
+
+    which_path = shutil.which("ffmpeg")
+    if which_path:
+        return which_path
+
+    if os.path.isdir(DEFAULT_WINDOWS_FFMPEG_BIN):
+        return DEFAULT_WINDOWS_FFMPEG_BIN
+
+    return None
 
 
 def sanitize_filename(name: str) -> str:
@@ -38,11 +47,50 @@ def cleanup_old_files(folder: str, max_age_seconds: int = MAX_FILE_AGE_SECONDS) 
         if not os.path.isfile(file_path):
             continue
         try:
-            age = now - os.path.getmtime(file_path)
-            if age > max_age_seconds:
+            if now - os.path.getmtime(file_path) > max_age_seconds:
                 os.remove(file_path)
         except OSError:
             pass
+
+
+def format_duration(seconds: int | float | None) -> str:
+    if not seconds:
+        return "Unknown"
+    seconds = int(seconds)
+    mins, secs = divmod(seconds, 60)
+    hours, mins = divmod(mins, 60)
+    return f"{hours}:{mins:02d}:{secs:02d}" if hours else f"{mins}:{secs:02d}"
+
+
+@app.route("/api/info", methods=["POST"])
+def video_info():
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "Please enter a valid YouTube URL."}), 400
+
+    try:
+        ydl_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "skip_download": True,
+            "socket_timeout": 12,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            if not info:
+                return jsonify({"error": "Could not fetch video details."}), 404
+
+            return jsonify({
+                "title": info.get("title") or "Untitled Audio",
+                "thumbnail": info.get("thumbnail") or "",
+                "duration": format_duration(info.get("duration")),
+                "uploader": info.get("uploader") or "YouTube",
+            })
+    except Exception as e:
+        clean_err = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+        return jsonify({"error": clean_err}), 400
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -51,21 +99,29 @@ def index():
 
     if request.method == "POST":
         url = (request.form.get("url") or "").strip()
-        quality = (request.form.get("quality") or "192").strip()
+        quality = (request.form.get("quality") or "128").strip()
         if quality not in ALLOWED_QUALITIES:
-            quality = "192"
+            quality = "128"
 
         if not url:
             flash("Please enter a YouTube link!")
             return redirect(url_for("index"))
 
         try:
+            ffmpeg_loc = get_ffmpeg_location()
+            if not ffmpeg_loc:
+                raise FileNotFoundError(
+                    "FFmpeg was not found. Install FFmpeg or set FFMPEG_LOCATION to your bin folder."
+                )
+
             ydl_opts = {
-                "format": "bestaudio/best",
+                # Prefer m4a audio for faster download & lighter FFmpeg decoding
+                "format": "bestaudio[ext=m4a]/bestaudio/best",
                 "noplaylist": True,
-                "retries": 10,
-                "fragment_retries": 10,
-                "socket_timeout": 30,
+                "retries": 3,
+                "fragment_retries": 3,
+                "socket_timeout": 15,
+                "ffmpeg_location": ffmpeg_loc,
                 "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(id)s.%(ext)s"),
                 "postprocessors": [{
                     "key": "FFmpegExtractAudio",
@@ -73,10 +129,6 @@ def index():
                     "preferredquality": quality,
                 }],
             }
-
-            ffmpeg_loc = get_ffmpeg_location()
-            if ffmpeg_loc:
-                ydl_opts["ffmpeg_location"] = ffmpeg_loc
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
@@ -91,12 +143,10 @@ def index():
             if not os.path.exists(mp3_path):
                 raise FileNotFoundError("Failed to create MP3 file. Please check your FFmpeg setup.")
 
-            clean_download_name = f"{sanitize_filename(title)}.mp3"
-
             return send_file(
                 mp3_path,
                 as_attachment=True,
-                download_name=clean_download_name,
+                download_name=f"{sanitize_filename(title)}.mp3",
             )
 
         except Exception as e:

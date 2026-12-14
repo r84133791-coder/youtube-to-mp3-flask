@@ -3,180 +3,466 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Convert single YouTube videos to MP3 audio with selectable bitrate." />
-  <title>YouTube to MP3 Downloader</title>
+  <meta name="description" content="Free online YouTube to MP3 converter. Convert YouTube videos to high-quality 128kbps, 192kbps, or 320kbps MP3 audio fast." />
+  <title>YouTube to MP3 Converter — Fast & Free Audio Downloader</title>
 
-  <!-- Paste Monetag verification / head script here if required by your Monetag dashboard -->
+  <!-- Monetag verification / head tag goes here -->
 
   <style>
-    * {
-      box-sizing: border-box;
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-light: #1f2937;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --success: #10b981;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: "Segoe UI", Arial, sans-serif;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.22), transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.22), transparent 45%),
-        linear-gradient(135deg, #0f172a 0%, #111827 55%, #1e1b4b 100%);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
+        radial-gradient(circle at 20% 10%, rgba(239, 68, 68, 0.18), transparent 35%),
+        radial-gradient(circle at 80% 25%, rgba(59, 130, 246, 0.14), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
     }
-    .card {
-      background: rgba(255, 255, 255, 0.96);
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+    /* Navbar */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.85);
       backdrop-filter: blur(10px);
-      padding: 36px 32px;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 64px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero & Converter Box */
+    .hero { text-align: center; padding: 56px 0 36px; }
+    .hero h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; margin-bottom: 12px; }
+    .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 30px; font-size: 16px; }
+
+    .converter-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 740px;
+      margin: 0 auto;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-      width: 100%;
-      max-width: 480px;
-      text-align: center;
     }
-    h1 {
-      margin-top: 0;
-      margin-bottom: 24px;
-      color: #111827;
-      font-size: 26px;
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    input[type="text"],
-    select {
+    .url-wrap {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+      display: flex;
+    }
+    .url-wrap input {
       width: 100%;
-      padding: 13px 15px;
-      border: 1px solid #d1d5db;
+      padding: 14px 74px 14px 16px;
       border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+      color: var(--text);
       font-size: 15px;
-      margin-bottom: 16px;
       outline: none;
-      background-color: #ffffff;
-      color: #111827;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input[type="text"]:focus,
-    select:focus {
-      border-color: #e60000;
-      box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.12);
+    .url-wrap input:focus { border-color: var(--accent); }
+    .btn-paste {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
     }
-    .btn-download {
-      background-color: #e60000;
-      color: #ffffff;
+    .btn-paste:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
       border: none;
       border-radius: 10px;
-      padding: 12px 24px;
-      font-size: 16px;
-      font-weight: 600;
+      padding: 14px 26px;
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      min-width: 180px;
-      white-space: nowrap;
-      transition: background-color 0.2s, transform 0.1s;
+      gap: 8px;
+      transition: background 0.2s;
     }
-    .btn-download:hover:not(:disabled) {
-      background-color: #cc0000;
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    /* Preview Card */
+    .preview-card {
+      display: none;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
     }
-    .btn-download:active:not(:disabled) {
-      transform: scale(0.98);
+    .preview-card.active { display: flex; }
+    .preview-thumb {
+      width: 180px;
+      height: 102px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #000;
     }
-    .btn-download:disabled {
-      background-color: #9ca3af;
-      cursor: not-allowed;
+    .preview-meta { flex: 1; min-width: 220px; }
+    .preview-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .preview-sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .download-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    .download-controls select {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+      color: var(--text);
+      font-size: 14px;
     }
+    .btn-download {
+      background: var(--success);
+      color: #052e16;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-download:disabled { opacity: 0.65; cursor: not-allowed; }
+
     .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2.5px solid rgba(255, 255, 255, 0.4);
-      border-top-color: #ffffff;
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
       display: none;
     }
-    .btn-download.loading .spinner {
-      display: inline-block;
-    }
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-    .status-text {
-      margin-top: 14px;
-      font-size: 13px;
-      color: #4b5563;
-      min-height: 18px;
-    }
-    .flash-msg {
-      color: #dc2626;
-      background-color: #fef2f2;
-      border: 1px solid #fecaca;
-      border-radius: 8px;
-      padding: 10px 12px;
+    .loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-msg { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 20px; }
+    .alert {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 10px 14px;
+      border-radius: 10px;
       margin-bottom: 16px;
       font-size: 14px;
     }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .section-title { text-align: center; font-size: 26px; font-weight: 700; margin-bottom: 28px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .info-card h3 { font-size: 17px; margin-bottom: 8px; }
+    .info-card p { font-size: 14px; color: var(--muted); }
+
+    /* FAQ */
+    .faq-list { max-width: 740px; margin: 0 auto; display: grid; gap: 12px; }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    summary { font-weight: 600; cursor: pointer; }
+    details p { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 20px;
+    }
+    .footer-links { display: flex; justify-content: center; gap: 20px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>YouTube to MP3 Downloader</h1>
+  <header>
+    <div class="container nav">
+      <a href="/" class="brand">TubeMP3 <span class="brand-badge">MP3</span></a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
 
-    {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        {% for message in messages %}
-          <div class="flash-msg">{{ message }}</div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
+  <main class="container">
+    <div class="hero">
+      <h1>YouTube to MP3 Converter</h1>
+      <p>Paste any YouTube video link below to preview the track and convert it into a clean MP3 file in seconds.</p>
 
-    <form id="convertForm" method="POST" action="/">
-      <input
-        type="text"
-        name="url"
-        placeholder="Paste YouTube video link here..."
-        required
-      />
-      <select name="quality" aria-label="MP3 Quality">
-        <option value="128">128 kbps (Smaller file)</option>
-        <option value="192" selected>192 kbps (Standard)</option>
-        <option value="320">320 kbps (High quality)</option>
-      </select>
-      <button type="submit" id="submitBtn" class="btn-download">
-        <span class="spinner" id="spinner"></span>
-        <span id="btnText">Download MP3</span>
-      </button>
-      <div class="status-text" id="statusText"></div>
-    </form>
-  </div>
+      <div class="converter-box">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
 
-  <!-- Paste Monetag ad tag script here if instructed by Monetag -->
+        <div class="input-row">
+          <div class="url-wrap">
+            <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=..." />
+            <button type="button" class="btn-paste" id="pasteBtn">Paste</button>
+          </div>
+          <button type="button" class="btn-primary" id="fetchBtn">
+            <span class="spinner"></span>
+            <span id="fetchText">Convert</span>
+          </button>
+        </div>
+
+        <div class="status-msg" id="statusMsg"></div>
+
+        <!-- Video Preview & Download Form -->
+        <div class="preview-card" id="previewCard">
+          <img id="thumbImg" class="preview-thumb" src="" alt="Video thumbnail" />
+          <div class="preview-meta">
+            <div class="preview-title" id="videoTitle"></div>
+            <div class="preview-sub" id="videoSub"></div>
+
+            <form id="downloadForm" method="POST" action="/" class="download-controls">
+              <input type="hidden" name="url" id="hiddenUrl" />
+              <select name="quality" aria-label="Audio Bitrate">
+                <option value="128" selected>MP3 — 128 kbps (Fast)</option>
+                <option value="192">MP3 — 192 kbps (Standard)</option>
+                <option value="320">MP3 — 320 kbps (HQ)</option>
+              </select>
+              <button type="submit" class="btn-download" id="dlBtn">
+                <span class="spinner"></span>
+                <span id="dlText">Download MP3</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="features">
+      <h2 class="section-title">Why Use TubeMP3?</h2>
+      <div class="grid-3">
+        <div class="info-card">
+          <h3>Multiple Audio Bitrates</h3>
+          <p>Choose between fast 128 kbps, balanced 192 kbps, or crystal-clear 320 kbps MP3 encoding.</p>
+        </div>
+        <div class="info-card">
+          <h3>Instant Track Preview</h3>
+          <p>Verify the video thumbnail, title, and duration before starting your audio conversion.</p>
+        </div>
+        <div class="info-card">
+          <h3>Works on Every Device</h3>
+          <p>Fully responsive web interface built for Android, iPhone, Windows, and Mac browsers with no app install.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <h2 class="section-title">How to Convert YouTube to MP3</h2>
+      <div class="grid-3">
+        <div class="info-card">
+          <h3>1. Copy Video Link</h3>
+          <p>Open YouTube, copy the URL of the video you want to convert, and paste it into the search box above.</p>
+        </div>
+        <div class="info-card">
+          <h3>2. Click Convert</h3>
+          <p>Press the Convert button to load the video details and pick your preferred MP3 audio bitrate.</p>
+        </div>
+        <div class="info-card">
+          <h3>3. Download MP3</h3>
+          <p>Click Download MP3 and wait a few seconds while the server extracts and saves your audio file.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details>
+          <summary>Is this YouTube to MP3 converter free?</summary>
+          <p>Yes, converting and downloading single videos is completely free with no account signup required.</p>
+        </details>
+        <details>
+          <summary>Which audio quality should I choose?</summary>
+          <p>128 kbps converts fastest with smaller files, 192 kbps balances size and clarity, and 320 kbps is highest quality.</p>
+        </details>
+        <details>
+          <summary>Are my converted files stored permanently?</summary>
+          <p>No. Temporary audio files are automatically deleted from the server shortly after conversion.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">Guide</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <p>For personal, non-commercial use only. Respect copyright owners and YouTube's Terms of Service.</p>
+    </div>
+  </footer>
+
+  <!-- Monetag ad script goes here -->
 
   <script>
-    const form = document.getElementById("convertForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const btnText = document.getElementById("btnText");
-    const statusText = document.getElementById("statusText");
+    const urlInput = document.getElementById("urlInput");
+    const pasteBtn = document.getElementById("pasteBtn");
+    const fetchBtn = document.getElementById("fetchBtn");
+    const fetchText = document.getElementById("fetchText");
+    const statusMsg = document.getElementById("statusMsg");
+    const previewCard = document.getElementById("previewCard");
+    const thumbImg = document.getElementById("thumbImg");
+    const videoTitle = document.getElementById("videoTitle");
+    const videoSub = document.getElementById("videoSub");
+    const hiddenUrl = document.getElementById("hiddenUrl");
+    const downloadForm = document.getElementById("downloadForm");
+    const dlBtn = document.getElementById("dlBtn");
+    const dlText = document.getElementById("dlText");
 
-    function resetButton() {
-      submitBtn.disabled = false;
-      submitBtn.classList.remove("loading");
-      btnText.textContent = "Download MP3";
-      statusText.textContent = "";
+    let resetTimer = null;
+
+    function resetDownloadBtn() {
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+      dlBtn.disabled = false;
+      dlBtn.classList.remove("loading");
+      dlText.textContent = "Download MP3";
+      statusMsg.textContent = "";
     }
 
-    form.addEventListener("submit", function () {
-      submitBtn.disabled = true;
-      submitBtn.classList.add("loading");
-      btnText.textContent = "Converting...";
-      statusText.textContent = "Downloading audio and converting to MP3. Please wait...";
-      setTimeout(resetButton, 6000);
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        urlInput.value = text;
+      } catch {
+        urlInput.focus();
+      }
     });
 
-    window.addEventListener("pageshow", resetButton);
+    fetchBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) {
+        statusMsg.textContent = "Please paste a YouTube link first.";
+        return;
+      }
+
+      fetchBtn.disabled = true;
+      fetchBtn.classList.add("loading");
+      fetchText.textContent = "Loading...";
+      statusMsg.textContent = "Fetching video details...";
+      previewCard.classList.remove("active");
+
+      try {
+        const res = await fetch("/api/info", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to fetch video info.");
+
+        thumbImg.src = data.thumbnail;
+        videoTitle.textContent = data.title;
+        videoSub.textContent = `${data.uploader} • Duration: ${data.duration}`;
+        hiddenUrl.value = url;
+        previewCard.classList.add("active");
+        statusMsg.textContent = "";
+      } catch (err) {
+        statusMsg.textContent = err.message;
+      } finally {
+        fetchBtn.disabled = false;
+        fetchBtn.classList.remove("loading");
+        fetchText.textContent = "Convert";
+      }
+    });
+
+    downloadForm.addEventListener("submit", () => {
+      dlBtn.disabled = true;
+      dlBtn.classList.add("loading");
+      dlText.textContent = "Converting...";
+      statusMsg.textContent = "Converting audio... your download will start shortly.";
+      resetTimer = setTimeout(resetDownloadBtn, 4500);
+    });
+
+    window.addEventListener("pageshow", resetDownloadBtn);
+    window.addEventListener("focus", () => {
+      if (dlBtn.disabled) {
+        resetTimer = setTimeout(resetDownloadBtn, 1200);
+      }
+    });
   </script>
 </body>
 </html>
