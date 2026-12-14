@@ -2,7 +2,17 @@ import os
 import re
 import shutil
 import time
-from flask import Flask, render_template, request, send_file, flash, redirect, url_for, jsonify
+from flask import (
+    Flask,
+    render_template,
+    request,
+    send_file,
+    send_from_directory,
+    flash,
+    redirect,
+    url_for,
+    jsonify,
+)
 import yt_dlp
 
 app = Flask(__name__)
@@ -16,6 +26,9 @@ os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
 ALLOWED_QUALITIES = {"128", "192", "320"}
 MAX_FILE_AGE_SECONDS = 15 * 60  # 15 minutes
 DEFAULT_WINDOWS_FFMPEG_BIN = r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\bin"
+
+# Allow only simple verification filenames in project root (e.g., monetag_123.html or verify.txt)
+VERIFICATION_FILE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.(html|txt|xml)$")
 
 
 def get_ffmpeg_location() -> str | None:
@@ -34,13 +47,11 @@ def get_ffmpeg_location() -> str | None:
 
 
 def sanitize_filename(name: str) -> str:
-    # Remove characters that are invalid or problematic in filenames
     cleaned = re.sub(r'[\\/:*?"<>|｜]+', "_", name).strip()
     return cleaned[:100] or "audio"
 
 
 def cleanup_old_files(folder: str, max_age_seconds: int = MAX_FILE_AGE_SECONDS) -> None:
-    # Delete temporary or old audio files so the folder stays clean
     now = time.time()
     for filename in os.listdir(folder):
         file_path = os.path.join(folder, filename)
@@ -60,6 +71,15 @@ def format_duration(seconds: int | float | None) -> str:
     mins, secs = divmod(seconds, 60)
     hours, mins = divmod(mins, 60)
     return f"{hours}:{mins:02d}:{secs:02d}" if hours else f"{mins}:{secs:02d}"
+
+
+@app.route("/<path:filename>")
+def serve_root_verification_file(filename: str):
+    if VERIFICATION_FILE_PATTERN.match(filename):
+        full_path = os.path.join(BASE_DIR, filename)
+        if os.path.isfile(full_path):
+            return send_from_directory(BASE_DIR, filename)
+    return "Not Found", 404
 
 
 @app.route("/api/info", methods=["POST"])
@@ -115,7 +135,6 @@ def index():
                 )
 
             ydl_opts = {
-                # Prefer m4a audio for faster download & lighter FFmpeg decoding
                 "format": "bestaudio[ext=m4a]/bestaudio/best",
                 "noplaylist": True,
                 "retries": 3,
