@@ -1,3 +1,4 @@
+import glob
 import os
 import re
 import shutil
@@ -18,16 +19,14 @@ import yt_dlp
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-prod")
 
-# Folder where downloaded and converted MP3 files are stored
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOAD_FOLDER = os.path.join(BASE_DIR, "downloads")
 os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_QUALITIES = {"128", "192", "320"}
-MAX_FILE_AGE_SECONDS = 15 * 60  # 15 minutes
+MAX_FILE_AGE_SECONDS = 15 * 60
 DEFAULT_WINDOWS_FFMPEG_BIN = r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\bin"
-
-# Allow only simple verification filenames in project root (e.g., monetag_123.html or verify.txt)
+DEFAULT_COOKIES_FILE = os.path.join(BASE_DIR, "cookies.txt")
 VERIFICATION_FILE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.(html|txt|xml)$")
 
 
@@ -44,6 +43,50 @@ def get_ffmpeg_location() -> str | None:
         return DEFAULT_WINDOWS_FFMPEG_BIN
 
     return None
+
+
+def get_cookies_file() -> str | None:
+    env_cookies = (os.environ.get("YTDLP_COOKIES_FILE") or "").strip()
+    if env_cookies and os.path.isfile(env_cookies):
+        return env_cookies
+    if os.path.isfile(DEFAULT_COOKIES_FILE) and os.path.getsize(DEFAULT_COOKIES_FILE) > 0:
+        return DEFAULT_COOKIES_FILE
+    return None
+
+
+def find_deno_path() -> str | None:
+    which_deno = shutil.which("deno")
+    if which_deno:
+        return which_deno
+
+    user_profile = os.environ.get("USERPROFILE", "")
+    local_app_data = os.environ.get("LOCALAPPDATA", "")
+
+    candidate_patterns = [
+        os.path.join(user_profile, ".deno", "bin", "deno.exe"),
+        os.path.join(local_app_data, "Microsoft", "WinGet", "Packages", "*Deno*", "**", "deno.exe"),
+        os.path.join(local_app_data, "Programs", "**", "deno.exe"),
+    ]
+
+    for pattern in candidate_patterns:
+        for match in glob.glob(pattern, recursive=True):
+            if os.path.isfile(match):
+                return match
+
+    return None
+
+
+def get_js_runtimes() -> dict | None:
+    runtimes: dict = {}
+    deno_path = find_deno_path()
+    if deno_path:
+        runtimes["deno"] = {"path": deno_path}
+
+    node_path = shutil.which("node")
+    if node_path:
+        runtimes["node"] = {"path": node_path}
+
+    return runtimes or None
 
 
 def sanitize_filename(name: str) -> str:
@@ -73,6 +116,42 @@ def format_duration(seconds: int | float | None) -> str:
     return f"{hours}:{mins:02d}:{secs:02d}" if hours else f"{mins}:{secs:02d}"
 
 
+def build_ydl_opts(download: bool, quality: str = "128", ffmpeg_loc: str | None = None) -> dict:
+    opts: dict = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 10,
+    }
+
+    js_runtimes = get_js_runtimes()
+    if js_runtimes:
+        opts["js_runtimes"] = js_runtimes
+
+    cookies_file = get_cookies_file()
+    if cookies_file:
+        opts["cookiefile"] = cookies_file
+
+    if not download:
+        opts["skip_download"] = True
+    else:
+        opts.update({
+            "format": "bestaudio[ext=m4a]/bestaudio/best",
+            "retries": 2,
+            "fragment_retries": 2,
+            "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(id)s.%(ext)s"),
+            "postprocessors": [{
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": quality,
+            }],
+        })
+        if ffmpeg_loc:
+            opts["ffmpeg_location"] = ffmpeg_loc
+
+    return opts
+
+
 @app.route("/<path:filename>")
 def serve_root_verification_file(filename: str):
     if VERIFICATION_FILE_PATTERN.match(filename):
@@ -90,13 +169,7 @@ def video_info():
         return jsonify({"error": "Please enter a valid YouTube URL."}), 400
 
     try:
-        ydl_opts = {
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
-            "skip_download": True,
-            "socket_timeout": 12,
-        }
+        ydl_opts = build_ydl_opts(download=False)
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
             if not info:
@@ -134,20 +207,7 @@ def index():
                     "FFmpeg was not found. Install FFmpeg or set FFMPEG_LOCATION to your bin folder."
                 )
 
-            ydl_opts = {
-                "format": "bestaudio[ext=m4a]/bestaudio/best",
-                "noplaylist": True,
-                "retries": 3,
-                "fragment_retries": 3,
-                "socket_timeout": 15,
-                "ffmpeg_location": ffmpeg_loc,
-                "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(id)s.%(ext)s"),
-                "postprocessors": [{
-                    "key": "FFmpegExtractAudio",
-                    "preferredcodec": "mp3",
-                    "preferredquality": quality,
-                }],
-            }
+            ydl_opts = build_ydl_opts(download=True, quality=quality, ffmpeg_loc=ffmpeg_loc)
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
@@ -180,3 +240,4 @@ if __name__ == "__main__":
     debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
     port = int(os.environ.get("PORT", "5000"))
     app.run(debug=debug_mode, host="0.0.0.0", port=port)
+    
