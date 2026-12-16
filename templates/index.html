@@ -4,10 +4,65 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Free online YouTube to MP3 converter. Convert YouTube videos to high-quality 128kbps, 192kbps, or 320kbps MP3 audio fast." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="{{ site_url or 'https://example.com' }}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="YouTube to MP3 Converter — Fast & Free Audio Downloader" />
+  <meta property="og:description" content="Convert YouTube videos to 128kbps, 192kbps, or 320kbps MP3 audio with instant preview." />
+  <meta property="og:url" content="{{ site_url or 'https://example.com' }}/" />
   <title>YouTube to MP3 Converter — Fast & Free Audio Downloader</title>
 
   <!-- Monetag zone 324610 tag -->
   <script src="https://quge5.com/88/tag.min.js" data-zone="324610" async data-cfasync="false"></script>
+
+  <!-- Structured Data (WebApplication + FAQPage) for Search Engines -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "TubeMP3",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is this YouTube to MP3 converter free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, converting and downloading single videos is free with no account signup required."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which audio quality should I choose?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "128 kbps converts fastest with smaller files, 192 kbps balances size and clarity, and 320 kbps is highest quality."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my converted files stored permanently?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Temporary audio files are automatically deleted from the server shortly after conversion."
+        }
+      }
+    ]
+  }
+  </script>
 
   <style>
     :root {
@@ -21,8 +76,19 @@
       --accent-hover: #dc2626;
       --success: #10b981;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       background:
@@ -32,8 +98,17 @@
       color: var(--text);
       line-height: 1.6;
     }
-    a { color: inherit; text-decoration: none; }
-    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
 
     /* Navbar */
     header {
@@ -44,12 +119,14 @@
       top: 0;
       z-index: 50;
     }
+
     .nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
       height: 64px;
     }
+
     .brand {
       font-size: 20px;
       font-weight: 800;
@@ -57,6 +134,7 @@
       align-items: center;
       gap: 8px;
     }
+
     .brand-badge {
       background: var(--accent);
       color: #fff;
@@ -64,13 +142,36 @@
       padding: 2px 7px;
       border-radius: 6px;
     }
-    .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
-    .nav-links a:hover { color: var(--text); }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
 
     /* Hero & Converter Box */
-    .hero { text-align: center; padding: 56px 0 36px; }
-    .hero h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; margin-bottom: 12px; }
-    .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 30px; font-size: 16px; }
+    .hero {
+      text-align: center;
+      padding: 56px 0 36px;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto 30px;
+      font-size: 16px;
+    }
 
     .converter-box {
       background: var(--surface);
@@ -81,17 +182,20 @@
       margin: 0 auto;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
+
     .input-row {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
     }
+
     .url-wrap {
       flex: 1;
       min-width: 240px;
       position: relative;
       display: flex;
     }
+
     .url-wrap input {
       width: 100%;
       padding: 14px 74px 14px 16px;
@@ -102,7 +206,11 @@
       font-size: 15px;
       outline: none;
     }
-    .url-wrap input:focus { border-color: var(--accent); }
+
+    .url-wrap input:focus {
+      border-color: var(--accent);
+    }
+
     .btn-paste {
       position: absolute;
       right: 8px;
@@ -116,7 +224,10 @@
       font-size: 12px;
       cursor: pointer;
     }
-    .btn-paste:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-paste:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
 
     .btn-primary {
       background: var(--accent);
@@ -133,8 +244,15 @@
       gap: 8px;
       transition: background 0.2s;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
 
     /* Preview Card */
     .preview-card {
@@ -147,7 +265,11 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    .preview-card.active { display: flex; }
+
+    .preview-card.active {
+      display: flex;
+    }
+
     .preview-thumb {
       width: 180px;
       height: 102px;
@@ -155,10 +277,30 @@
       border-radius: 10px;
       background: #000;
     }
-    .preview-meta { flex: 1; min-width: 220px; }
-    .preview-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
-    .preview-sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-    .download-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .preview-meta {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .preview-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .preview-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .download-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .download-controls select {
       padding: 10px 12px;
       border-radius: 8px;
@@ -167,6 +309,7 @@
       color: var(--text);
       font-size: 14px;
     }
+
     .btn-download {
       background: var(--success);
       color: #052e16;
@@ -180,7 +323,11 @@
       align-items: center;
       gap: 8px;
     }
-    .btn-download:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-download:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
 
     .spinner {
       width: 15px;
@@ -191,10 +338,24 @@
       animation: spin 0.8s linear infinite;
       display: none;
     }
-    .loading .spinner { display: inline-block; }
-    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .status-msg { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 20px; }
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
     .alert {
       background: rgba(239, 68, 68, 0.15);
       border: 1px solid rgba(239, 68, 68, 0.4);
@@ -206,32 +367,65 @@
     }
 
     /* Sections */
-    section { padding: 48px 0; }
-    .section-title { text-align: center; font-size: 26px; font-weight: 700; margin-bottom: 28px; }
+    section {
+      padding: 48px 0;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 28px;
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 18px;
     }
+
     .info-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 22px;
     }
-    .info-card h3 { font-size: 17px; margin-bottom: 8px; }
-    .info-card p { font-size: 14px; color: var(--muted); }
+
+    .info-card h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .info-card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
 
     /* FAQ */
-    .faq-list { max-width: 740px; margin: 0 auto; display: grid; gap: 12px; }
+    .faq-list {
+      max-width: 740px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
     details {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px 20px;
     }
-    summary { font-weight: 600; cursor: pointer; }
-    details p { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    details p {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
 
     /* Footer */
     footer {
@@ -242,7 +436,13 @@
       font-size: 13px;
       margin-top: 20px;
     }
-    .footer-links { display: flex; justify-content: center; gap: 20px; margin-bottom: 10px; }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -402,16 +602,14 @@
       statusMsg.textContent = "";
     }
 
-    pasteBtn.addEventListener("click", async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        urlInput.value = text;
-      } catch {
-        urlInput.focus();
+    function scheduleReset(delayMs) {
+      if (resetTimer) {
+        clearTimeout(resetTimer);
       }
-    });
+      resetTimer = setTimeout(resetDownloadBtn, delayMs);
+    }
 
-    fetchBtn.addEventListener("click", async () => {
+    async function fetchVideoPreview() {
       const url = urlInput.value.trim();
       if (!url) {
         statusMsg.textContent = "Please paste a YouTube link first.";
@@ -433,7 +631,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to fetch video info.");
 
-        thumbImg.src = data.thumbnail;
+        thumbImg.src = data.thumbnail || "";
         videoTitle.textContent = data.title;
         videoSub.textContent = `${data.uploader} • Duration: ${data.duration}`;
         hiddenUrl.value = url;
@@ -446,20 +644,38 @@
         fetchBtn.classList.remove("loading");
         fetchText.textContent = "Convert";
       }
+    }
+
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        urlInput.value = text;
+      } catch {
+        urlInput.focus();
+      }
     });
+
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fetchVideoPreview();
+      }
+    });
+
+    fetchBtn.addEventListener("click", fetchVideoPreview);
 
     downloadForm.addEventListener("submit", () => {
       dlBtn.disabled = true;
       dlBtn.classList.add("loading");
       dlText.textContent = "Converting...";
       statusMsg.textContent = "Converting audio... your download will start shortly.";
-      resetTimer = setTimeout(resetDownloadBtn, 4500);
+      scheduleReset(6000);
     });
 
     window.addEventListener("pageshow", resetDownloadBtn);
     window.addEventListener("focus", () => {
       if (dlBtn.disabled) {
-        resetTimer = setTimeout(resetDownloadBtn, 1200);
+        scheduleReset(1500);
       }
     });
   </script>
