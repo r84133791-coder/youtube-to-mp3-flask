@@ -13,6 +13,7 @@ from flask import (
     redirect,
     url_for,
     jsonify,
+    make_response,
 )
 import yt_dlp
 
@@ -27,7 +28,8 @@ ALLOWED_QUALITIES = {"128", "192", "320"}
 MAX_FILE_AGE_SECONDS = 15 * 60
 DEFAULT_WINDOWS_FFMPEG_BIN = r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\bin"
 DEFAULT_COOKIES_FILE = os.path.join(BASE_DIR, "cookies.txt")
-VERIFICATION_FILE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.(html|txt|xml)$")
+SW_FILE = os.path.join(BASE_DIR, "sw.js")
+VERIFICATION_FILE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.(html|txt|xml|js)$")
 
 
 def get_ffmpeg_location() -> str | None:
@@ -152,12 +154,23 @@ def build_ydl_opts(download: bool, quality: str = "128", ffmpeg_loc: str | None 
     return opts
 
 
+@app.route("/sw.js")
+def service_worker():
+    if os.path.isfile(SW_FILE):
+        response = make_response(send_from_directory(BASE_DIR, "sw.js", mimetype="application/javascript"))
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+    return "Service Worker not found", 404
+
+
 @app.route("/<path:filename>")
 def serve_root_verification_file(filename: str):
     if VERIFICATION_FILE_PATTERN.match(filename):
         full_path = os.path.join(BASE_DIR, filename)
         if os.path.isfile(full_path):
-            return send_from_directory(BASE_DIR, filename)
+            mimetype = "application/javascript" if filename.endswith(".js") else None
+            return send_from_directory(BASE_DIR, filename, mimetype=mimetype)
     return "Not Found", 404
 
 
