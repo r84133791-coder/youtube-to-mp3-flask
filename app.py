@@ -5,15 +5,16 @@ import shutil
 import time
 from flask import (
     Flask,
+    Response,
+    flash,
+    jsonify,
+    make_response,
+    redirect,
     render_template,
     request,
     send_file,
     send_from_directory,
-    flash,
-    redirect,
     url_for,
-    jsonify,
-    make_response,
 )
 import yt_dlp
 
@@ -30,6 +31,13 @@ DEFAULT_WINDOWS_FFMPEG_BIN = r"C:\ffmpeg\ffmpeg-master-latest-win64-gpl-shared\b
 DEFAULT_COOKIES_FILE = os.path.join(BASE_DIR, "cookies.txt")
 SW_FILE = os.path.join(BASE_DIR, "sw.js")
 VERIFICATION_FILE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.(html|txt|xml|js)$")
+
+
+def get_base_url() -> str:
+    env_url = (os.environ.get("SITE_URL") or "").strip().rstrip("/")
+    if env_url:
+        return env_url
+    return request.url_root.rstrip("/")
 
 
 def get_ffmpeg_location() -> str | None:
@@ -49,7 +57,7 @@ def get_ffmpeg_location() -> str | None:
 
 def get_cookies_file() -> str | None:
     env_cookies = (os.environ.get("YTDLP_COOKIES_FILE") or "").strip()
-    if env_cookies and os.path.isfile(env_cookies):
+    if env_cookies and os.path.isfile(env_cookies) and os.path.getsize(env_cookies) > 0:
         return env_cookies
     if os.path.isfile(DEFAULT_COOKIES_FILE) and os.path.getsize(DEFAULT_COOKIES_FILE) > 0:
         return DEFAULT_COOKIES_FILE
@@ -71,6 +79,8 @@ def find_deno_path() -> str | None:
     ]
 
     for pattern in candidate_patterns:
+        if not pattern.startswith(os.sep) and not re.match(r"^[A-Za-z]:\\", pattern):
+            continue
         for match in glob.glob(pattern, recursive=True):
             if os.path.isfile(match):
                 return match
@@ -98,7 +108,12 @@ def sanitize_filename(name: str) -> str:
 
 def cleanup_old_files(folder: str, max_age_seconds: int = MAX_FILE_AGE_SECONDS) -> None:
     now = time.time()
-    for filename in os.listdir(folder):
+    try:
+        entries = os.listdir(folder)
+    except OSError:
+        return
+
+    for filename in entries:
         file_path = os.path.join(folder, filename)
         if not os.path.isfile(file_path):
             continue
@@ -123,7 +138,7 @@ def build_ydl_opts(download: bool, quality: str = "128", ffmpeg_loc: str | None 
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "socket_timeout": 10,
+        "socket_timeout": 15,
     }
 
     js_runtimes = get_js_runtimes()
@@ -139,8 +154,8 @@ def build_ydl_opts(download: bool, quality: str = "128", ffmpeg_loc: str | None 
     else:
         opts.update({
             "format": "bestaudio[ext=m4a]/bestaudio/best",
-            "retries": 2,
-            "fragment_retries": 2,
+            "retries": 3,
+            "fragment_retries": 3,
             "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(id)s.%(ext)s"),
             "postprocessors": [{
                 "key": "FFmpegExtractAudio",
@@ -154,6 +169,34 @@ def build_ydl_opts(download: bool, quality: str = "128", ffmpeg_loc: str | None 
     return opts
 
 
+@app.route("/robots.txt")
+def robots_txt():
+    base_url = get_base_url()
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        f"Sitemap: {base_url}/sitemap.xml\n"
+    )
+    return Response(content, mimetype="text/plain; charset=utf-8")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    base_url = get_base_url()
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{base_url}/</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml; charset=utf-8")
+
+
 @app.route("/sw.js")
 def service_worker():
     if os.path.isfile(SW_FILE):
@@ -162,16 +205,6 @@ def service_worker():
         response.headers["Cache-Control"] = "no-cache"
         return response
     return "Service Worker not found", 404
-
-
-@app.route("/<path:filename>")
-def serve_root_verification_file(filename: str):
-    if VERIFICATION_FILE_PATTERN.match(filename):
-        full_path = os.path.join(BASE_DIR, filename)
-        if os.path.isfile(full_path):
-            mimetype = "application/javascript" if filename.endswith(".js") else None
-            return send_from_directory(BASE_DIR, filename, mimetype=mimetype)
-    return "Not Found", 404
 
 
 @app.route("/api/info", methods=["POST"])
@@ -246,7 +279,20 @@ def index():
             flash(f"An error occurred: {clean_err}")
             return redirect(url_for("index"))
 
-    return render_template("index.html")
+    return render_template("index.html", site_url=get_base_url())
+
+
+@app.route("/<path:filename>")
+def serve_root_verification_file(filename: str):
+    if "/" in filename or "\\" in filename:
+        return "Not Found", 404
+    if VERIFICATION_FILE_PATTERN.match(filename):
+        full_path = os.path.abspath(os.path.join(BASE_DIR, filename))
+        base_abs = os.path.abspath(BASE_DIR)
+        if full_path.startswith(base_abs + os.sep) and os.path.isfile(full_path):
+            mimetype = "application/javascript" if filename.endswith(".js") else None
+            return send_from_directory(BASE_DIR, filename, mimetype=mimetype)
+    return "Not Found", 404
 
 
 if __name__ == "__main__":
